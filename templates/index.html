@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Reconstruction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', sans-serif;
+            background: #f7f9fa;
+            min-height: 100vh;
+            color: #1e1919;
+        }
+
+        .header {
+            background: white;
+            border-bottom: 1px solid #e7ebee;
+            padding: 16px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 24px;
+            font-weight: 600;
+            color: #0061ff;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f0f4ff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            color: #0061ff;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #47b881;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 24px;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e7ebee;
+            padding: 40px;
+            margin-bottom: 24px;
+        }
+
+        .title {
+            font-size: 32px;
+            font-weight: 600;
+            color: #1e1919;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            font-size: 16px;
+            color: #637381;
+            margin-bottom: 32px;
+        }
+
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 768px) {
+            .upload-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .upload-box {
+            border: 2px dashed #c8d1dc;
+            border-radius: 8px;
+            padding: 32px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #f7f9fa;
+            position: relative;
+        }
+
+        .upload-box:hover {
+            border-color: #0061ff;
+            background: #f0f4ff;
+        }
+
+        .upload-box.dragover {
+            border-color: #0061ff;
+            background: #f0f4ff;
+            border-style: solid;
+        }
+
+        .upload-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            background: #0061ff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+        }
+
+        .upload-box.cameras .upload-icon {
+            background: #47b881;
+        }
+
+        .upload-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e1919;
+            margin-bottom: 8px;
+        }
+
+        .upload-text {
+            font-size: 14px;
+            color: #637381;
+            margin-bottom: 4px;
+        }
+
+        .upload-hint {
+            font-size: 13px;
+            color: #9ea8b3;
+        }
+
+        .file-counter {
+            margin-top: 16px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #637381;
+            padding: 8px 16px;
+            background: white;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        .file-counter.active {
+            color: #0061ff;
+            background: #f0f4ff;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .clear-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: white;
+            border: 1px solid #e7ebee;
+            color: #637381;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .clear-btn:hover {
+            background: #f7f9fa;
+            color: #1e1919;
+        }
+
+        .file-lists {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 768px) {
+            .file-lists {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .file-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: #637381;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .file-list {
+            max-height: 240px;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .file-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .file-list::-webkit-scrollbar-track {
+            background: #f7f9fa;
+            border-radius: 4px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb {
+            background: #c8d1dc;
+            border-radius: 4px;
+        }
+
+        .file-list::-webkit-scrollbar-thumb:hover {
+            background: #9ea8b3;
+        }
+
+        .file-item {
+            background: #f7f9fa;
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: background 0.2s ease;
+        }
+
+        .file-item:hover {
+            background: #eef2f5;
+        }
+
+        .file-icon {
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .file-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .file-name {
+            color: #1e1919;
+            font-size: 14px;
+            font-weight: 500;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-size {
+            color: #9ea8b3;
+            font-size: 12px;
+            margin-top: 2px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            background: #0061ff;
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #0051d5;
+            box-shadow: 0 4px 12px rgba(0, 97, 255, 0.3);
+        }
+
+        .btn-primary:disabled {
+            background: #c8d1dc;
+            cursor: not-allowed;
+        }
+
+        .progress-container {
+            display: none;
+            margin-top: 24px;
+        }
+
+        .progress-bar {
+            background: #e7ebee;
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .progress-fill {
+            background: #0061ff;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: #637381;
+            font-size: 14px;
+        }
+
+        .spinner {
+            border: 3px solid #e7ebee;
+            border-top: 3px solid #0061ff;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 1s linear infinite;
+            margin: 16px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-container {
+            display: none;
+            margin-top: 24px;
+        }
+
+        .result-box {
+            padding: 24px;
+            border-radius: 8px;
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+        }
+
+        .result-success {
+            background: #edf9f3;
+            border: 1px solid #d4f2e3;
+        }
+
+        .result-error {
+            background: #fef3f3;
+            border: 1px solid #fdd;
+        }
+
+        .result-icon {
+            font-size: 32px;
+            flex-shrink: 0;
+        }
+
+        .result-content {
+            flex: 1;
+        }
+
+        .result-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .result-success .result-title {
+            color: #00a14a;
+        }
+
+        .result-error .result-title {
+            color: #c8102e;
+        }
+
+        .result-message {
+            color: #637381;
+            font-size: 14px;
+            margin-bottom: 16px;
+        }
+
+        .download-btn {
+            background: #0061ff;
+            color: white;
+            text-decoration: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .download-btn:hover {
+            background: #0051d5;
+            box-shadow: 0 2px 8px rgba(0, 97, 255, 0.3);
+        }
+
+        .info-card {
+            background: white;
+            border-radius: 12px;
+            border: 1px solid #e7ebee;
+            padding: 32px;
+        }
+
+        .info-card h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1e1919;
+            margin-bottom: 16px;
+        }
+
+        .info-card ol {
+            color: #637381;
+            line-height: 1.8;
+            padding-left: 20px;
+        }
+
+        .info-card li {
+            margin-bottom: 12px;
+        }
+
+        .info-card strong {
+            color: #1e1919;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            📦 3D Reconstruction
+        </div>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span id="deviceInfo">Loading...</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="main-card">
+            <div class="title">Upload your files</div>
+            <div class="subtitle">Drag and drop or click to upload images and camera calibration files</div>
+
+            <div class="upload-grid">
+                <!-- Image Upload -->
+                <div class="upload-box images" id="imageUploadArea">
+                    <div class="upload-icon">🖼️</div>
+                    <div class="upload-title">Images</div>
+                    <div class="upload-text">Upload your photos</div>
+                    <div class="upload-hint">.jpg, .jpeg, .png</div>
+                    <div class="file-counter" id="imageCounter">0 files</div>
+                    <input type="file" id="imageInput" multiple accept=".jpg,.jpeg,.png">
+                    <button class="clear-btn" id="clearImages" style="display: none;">✕</button>
+                </div>
+
+                <!-- Camera Upload -->
+                <div class="upload-box cameras" id="cameraUploadArea">
+                    <div class="upload-icon">📷</div>
+                    <div class="upload-title">Camera files</div>
+                    <div class="upload-text">Upload calibration data</div>
+                    <div class="upload-hint">*_cam.txt files</div>
+                    <div class="file-counter" id="cameraCounter">0 files</div>
+                    <input type="file" id="cameraInput" multiple accept=".txt">
+                    <button class="clear-btn" id="clearCameras" style="display: none;">✕</button>
+                </div>
+            </div>
+
+            <!-- File Lists -->
+            <div class="file-lists">
+                <div class="file-section">
+                    <h3>Image Files</h3>
+                    <div class="file-list" id="imageList"></div>
+                </div>
+                <div class="file-section">
+                    <h3>Camera Files</h3>
+                    <div class="file-list" id="cameraList"></div>
+                </div>
+            </div>
+
+            <button class="btn-primary" id="uploadBtn" disabled>
+                Start reconstruction
+            </button>
+
+            <div class="progress-container" id="progressContainer">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">Processing...</div>
+                <div class="spinner"></div>
+            </div>
+
+            <div class="result-container" id="resultContainer"></div>
+        </div>
+
+        <div class="info-card">
+            <h2>How it works</h2>
+            <ol>
+                <li><strong>Upload images:</strong> Add photos taken from different angles of the same object or scene</li>
+                <li><strong>Upload camera files:</strong> Include calibration files that match your image names (e.g., image01.jpg → image01_cam.txt)</li>
+                <li><strong>Start reconstruction:</strong> Our system uses SuperPoint and SuperGlue to create a 3D point cloud</li>
+                <li><strong>Download result:</strong> Get your .OBJ file to view in Blender, MeshLab, or other 3D software</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        let imageFiles = [];
+        let cameraFiles = [];
+
+        // Check server status
+        fetch('/status')
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('deviceInfo').textContent = `${data.device} Ready`;
+            });
+
+        // Elements
+        const imageUploadArea = document.getElementById('imageUploadArea');
+        const cameraUploadArea = document.getElementById('cameraUploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const imageList = document.getElementById('imageList');
+        const cameraList = document.getElementById('cameraList');
+        const imageCounter = document.getElementById('imageCounter');
+        const cameraCounter = document.getElementById('cameraCounter');
+        const clearImages = document.getElementById('clearImages');
+        const clearCameras = document.getElementById('clearCameras');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressFill = document.getElementById('progressFill');
+        const progressText = document.getElementById('progressText');
+        const resultContainer = document.getElementById('resultContainer');
+
+        // Image Upload
+        imageUploadArea.addEventListener('click', (e) => {
+            if (e.target !== clearImages) imageInput.click();
+        });
+
+        imageUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.add('dragover');
+        });
+
+        imageUploadArea.addEventListener('dragleave', () => {
+            imageUploadArea.classList.remove('dragover');
+        });
+
+        imageUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            imageUploadArea.classList.remove('dragover');
+            handleImageFiles(e.dataTransfer.files);
+        });
+
+        imageInput.addEventListener('change', (e) => {
+            handleImageFiles(e.target.files);
+        });
+
+        // Camera Upload
+        cameraUploadArea.addEventListener('click', (e) => {
+            if (e.target !== clearCameras) cameraInput.click();
+        });
+
+        cameraUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            cameraUploadArea.classList.add('dragover');
+        });
+
+        cameraUploadArea.addEventListener('dragleave', () => {
+            cameraUploadArea.classList.remove('dragover');
+        });
+
+        cameraUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            cameraUploadArea.classList.remove('dragover');
+            handleCameraFiles(e.dataTransfer.files);
+        });
+
+        cameraInput.addEventListener('change', (e) => {
+            handleCameraFiles(e.target.files);
+        });
+
+        // Clear buttons
+        clearImages.addEventListener('click', (e) => {
+            e.stopPropagation();
+            imageFiles = [];
+            displayImageFiles();
+            updateUploadButton();
+        });
+
+        clearCameras.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cameraFiles = [];
+            displayCameraFiles();
+            updateUploadButton();
+        });
+
+        function handleImageFiles(files) {
+            const newFiles = Array.from(files).filter(f => 
+                f.type.startsWith('image/') || 
+                f.name.match(/\.(jpg|jpeg|png)$/i)
+            );
+            imageFiles = [...imageFiles, ...newFiles];
+            displayImageFiles();
+            updateUploadButton();
+        }
+
+        function handleCameraFiles(files) {
+            const newFiles = Array.from(files).filter(f => 
+                f.name.endsWith('_cam.txt') || f.name.endsWith('.txt')
+            );
+            cameraFiles = [...cameraFiles, ...newFiles];
+            displayCameraFiles();
+            updateUploadButton();
+        }
+
+        function displayImageFiles() {
+            imageList.innerHTML = '';
+            imageFiles.forEach(file => {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+                div.innerHTML = `
+                    <div class="file-icon">🖼️</div>
+                    <div class="file-info">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${formatFileSize(file.size)}</div>
+                    </div>
+                `;
+                imageList.appendChild(div);
+            });
+            
+            imageCounter.textContent = `${imageFiles.length} files`;
+            imageCounter.classList.toggle('active', imageFiles.length > 0);
+            clearImages.style.display = imageFiles.length > 0 ? 'block' : 'none';
+        }
+
+        function displayCameraFiles() {
+            cameraList.innerHTML = '';
+            cameraFiles.forEach(file => {
+                const div = document.createElement('div');
+                div.className = 'file-item';
+                div.innerHTML = `
+                    <div class="file-icon">📄</div>
+                    <div class="file-info">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${formatFileSize(file.size)}</div>
+                    </div>
+                `;
+                cameraList.appendChild(div);
+            });
+            
+            cameraCounter.textContent = `${cameraFiles.length} files`;
+            cameraCounter.classList.toggle('active', cameraFiles.length > 0);
+            clearCameras.style.display = cameraFiles.length > 0 ? 'block' : 'none';
+        }
+
+        function updateUploadButton() {
+            uploadBtn.disabled = imageFiles.length < 2 || cameraFiles.length < 2;
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        uploadBtn.addEventListener('click', async () => {
+            uploadBtn.disabled = true;
+            progressContainer.style.display = 'block';
+            resultContainer.style.display = 'none';
+            
+            updateProgress(10, 'Uploading files...');
+
+            const formData = new FormData();
+            imageFiles.forEach(file => formData.append('files', file));
+            cameraFiles.forEach(file => formData.append('files', file));
+
+            try {
+                const uploadRes = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const uploadData = await uploadRes.json();
+                
+                if (!uploadRes.ok) {
+                    throw new Error(uploadData.error || 'Upload failed');
+                }
+
+                updateProgress(40, `Processing ${uploadData.num_images} images...`);
+
+                updateProgress(60, 'Running 3D reconstruction...');
+                
+                const reconRes = await fetch(`/reconstruct/${uploadData.upload_id}`, {
+                    method: 'POST'
+                });
+
+                const reconData = await reconRes.json();
+
+                if (!reconRes.ok) {
+                    throw new Error(reconData.error || 'Reconstruction failed');
+                }
+
+                updateProgress(100, 'Complete!');
+                
+                setTimeout(() => {
+                    progressContainer.style.display = 'none';
+                    showResult(true, reconData.message, reconData.download_url);
+                }, 500);
+
+            } catch (error) {
+                progressContainer.style.display = 'none';
+                showResult(false, error.message);
+            } finally {
+                uploadBtn.disabled = false;
+                updateUploadButton();
+            }
+        });
+
+        function updateProgress(percent, text) {
+            progressFill.style.width = percent + '%';
+            progressText.textContent = text;
+        }
+
+        function showResult(success, message, downloadUrl = null) {
+            resultContainer.style.display = 'block';
+            
+            if (success) {
+                resultContainer.innerHTML = `
+                    <div class="result-box result-success">
+                        <div class="result-icon">✓</div>
+                        <div class="result-content">
+                            <div class="result-title">Reconstruction complete</div>
+                            <div class="result-message">${message}</div>
+                            <a href="${downloadUrl}" class="download-btn">
+                                ⬇ Download OBJ file
+                            </a>
+                        </div>
+                    </div>
+                `;
+            } else {
+                resultContainer.innerHTML = `
+                    <div class="result-box result-error">
+                        <div class="result-icon">✕</div>
+                        <div class="result-content">
+                            <div class="result-title">Something went wrong</div>
+                            <div class="result-message">${message}</div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
