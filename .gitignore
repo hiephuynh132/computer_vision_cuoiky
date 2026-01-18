@@ -8,3 +8,8 @@ car
 dtu
 *.zip
 uploads
+*.ply
+*.npy
+*.npy
+*.ctm
+dtu_2/

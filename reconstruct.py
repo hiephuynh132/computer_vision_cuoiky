@@ -111,6 +111,30 @@ def match_pair(superglue, f0, f1, img0, img1):
     return superglue(data)
 
 
+def export_ply(points, path="points_3d.ply"):
+    """
+    points: (N,3) numpy array
+    """
+    points = np.asarray(points)
+    assert points.ndim == 2 and points.shape[1] == 3
+
+    with open(path, "w") as f:
+        # Header
+        f.write("ply\n")
+        f.write("format ascii 1.0\n")
+        f.write(f"element vertex {len(points)}\n")
+        f.write("property float x\n")
+        f.write("property float y\n")
+        f.write("property float z\n")
+        f.write("end_header\n")
+
+        # Data
+        for p in points:
+            f.write(f"{p[0]} {p[1]} {p[2]}\n")
+
+    print(f"[OK] Saved PLY to {path}")
+
+
 # =========================
 # MAIN RECONSTRUCTION
 # =========================
@@ -126,12 +150,12 @@ def reconstruct():
     superglue = SuperGlue({
         'weights': 'outdoor',
         'sinkhorn_iterations': 20,
-        'match_threshold': 0.2
+        'match_threshold': 0.8
     }).to(device).eval()
 
     images, image_tensors, Ks, Rs, ts = load_scene(
-        "./dtu/scan1/images",
-        "./dtu/scan1/cams_1",
+        "./dtu/test/images",
+        "./dtu/test/cams_1",
         device
     )
 
@@ -172,8 +196,13 @@ def reconstruct():
 
     points_3d = np.array(points_3d)
 
-    # np.save("points_3d.npy", points_3d)
+    # np.save("points_3d_scan1.npy", points_3d)
+    # export_obj(points_3d, "points_3d_scan1.obj")
+    points_3d = np.array(points_3d)
+
     export_obj(points_3d, "points_3d_scan1.obj")
+    export_ply(points_3d, "points_3d_scan1.ply")
+
 
     print(f"Reconstructed {len(points_3d)} 3D points")
 
